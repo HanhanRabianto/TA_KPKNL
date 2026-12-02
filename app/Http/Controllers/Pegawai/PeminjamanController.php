@@ -20,7 +20,6 @@ class PeminjamanController extends Controller
 
     private const FILTER_KEMBALI = ['all', 'belum', 'verifikasi', 'selesai', 'ditolak'];
 
-    // Riwayat Saya: pengajuan dan pengembalian dalam satu halaman
     public function index(Request $request): View
     {
         $fa = in_array($request->query('fa'), self::FILTER_AJUAN, true) ? $request->query('fa') : 'all';
@@ -45,7 +44,6 @@ class PeminjamanController extends Controller
         $uid = $request->user()->id;
         $reservasiSeksiLain = $this->peminjamanAktifSeksiLain($request->user()->nama_seksi);
 
-        // "Ajukan ulang" dari pengajuan yang ditolak: isi form dengan data lama
         $isi = null;
         if ($request->filled('ulang')) {
             $isi = Peminjaman::where('pengguna_id', $uid)->where('status', 'ditolak')->find($request->query('ulang'));
@@ -54,13 +52,19 @@ class PeminjamanController extends Controller
         return view('pegawai.peminjaman.form', [
             'penghalang' => Peminjaman::penghalang($uid),
             'isi' => $isi,
-            // seksi memilih sendiri kendaraan dan pengemudi (hanya yang tersedia)
+
             'kendaraan' => Kendaraan::where('status', 'Tersedia')
-                ->whereNotIn('id', (clone $reservasiSeksiLain)->whereNotNull('kendaraan_id')->select('kendaraan_id'))
+                ->whereNotIn('id', (clone $reservasiSeksiLain)
+                    ->where('status', '!=', 'menunggu')
+                    ->whereNotNull('kendaraan_id')
+                    ->select('kendaraan_id'))
                 ->orderBy('plat')
                 ->get(),
             'pengemudi' => Pengemudi::where('status', 'Tersedia')
-                ->whereNotIn('id', (clone $reservasiSeksiLain)->whereNotNull('pengemudi_id')->select('pengemudi_id'))
+                ->whereNotIn('id', (clone $reservasiSeksiLain)
+                    ->where('status', '!=', 'menunggu')
+                    ->whereNotNull('pengemudi_id')
+                    ->select('pengemudi_id'))
                 ->orderBy('nama')
                 ->get(),
         ]);
@@ -91,7 +95,6 @@ class PeminjamanController extends Controller
             'jam_mulai.date_format' => 'Format jam mulai tidak valid.',
         ]);
 
-        // tanggal dan jam digabung menjadi satu kolom waktu mulai
         $data['mulai'] = Carbon::parse($data['tanggal_mulai'].' '.$data['jam_mulai']);
         unset($data['tanggal_mulai'], $data['jam_mulai']);
         $data['pengemudi_id'] = $data['pengemudi_id'] ?? null;
@@ -100,8 +103,6 @@ class PeminjamanController extends Controller
         $uid = $request->user()->id;
         $namaSeksi = $request->user()->nama_seksi;
 
-        // Semua aturan dicek di dalam transaksi supaya dua pengajuan bersamaan
-        // tidak bisa melewati batas maksimal atau memilih kendaraan/pengemudi yang sama.
         $hasil = DB::transaction(function () use ($uid, $namaSeksi, $data) {
             User::whereKey($uid)->lockForUpdate()->first();
 
@@ -113,7 +114,10 @@ class PeminjamanController extends Controller
             if ($k->status !== 'Tersedia') {
                 return 'Pilih kendaraan yang tersedia.';
             }
-            if ($this->peminjamanAktifSeksiLain($namaSeksi)->where('kendaraan_id', $k->id)->exists()) {
+            if ($this->peminjamanAktifSeksiLain($namaSeksi)
+                ->where('status', '!=', 'menunggu')
+                ->where('kendaraan_id', $k->id)
+                ->exists()) {
                 return 'Kendaraan ini sudah diajukan oleh seksi lain. Silakan pilih kendaraan lain.';
             }
             if ($k->kapasitas < $data['penumpang']) {
@@ -125,7 +129,10 @@ class PeminjamanController extends Controller
                 if ($s->status !== 'Tersedia') {
                     return 'Pengemudi yang Anda pilih sedang bertugas. Silakan pilih pengemudi lain.';
                 }
-                if ($this->peminjamanAktifSeksiLain($namaSeksi)->where('pengemudi_id', $s->id)->exists()) {
+                if ($this->peminjamanAktifSeksiLain($namaSeksi)
+                    ->where('status', '!=', 'menunggu')
+                    ->where('pengemudi_id', $s->id)
+                    ->exists()) {
                     return 'Pengemudi ini sudah diajukan oleh seksi lain. Silakan pilih pengemudi lain.';
                 }
             }

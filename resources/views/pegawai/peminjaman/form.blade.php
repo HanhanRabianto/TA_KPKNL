@@ -18,9 +18,6 @@
     @if ($penghalang)
         <div class="card" style="max-width:720px">
             <h3 style="margin-top:0">Belum bisa mengajukan peminjaman baru</h3>
-            @if ($penghalang->status !== 'kembali_ditolak')
-                <p>Anda sudah meminjam maksimal {{ \App\Models\Peminjaman::MAKS_AKTIF }} kendaraan.</p>
-            @endif
             <p>
                 Peminjaman Anda untuk <strong>{{ $penghalang->tujuan }}</strong> ({{ $penghalang->mulai->format('d/m/Y') }})
                 {{ $keteranganBlokir[$penghalang->status] ?? '' }}

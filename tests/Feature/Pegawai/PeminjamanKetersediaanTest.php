@@ -87,23 +87,28 @@ class PeminjamanKetersediaanTest extends TestCase
         $otherSection = $this->createSection('Seksi Pelayanan', 'pelayanan');
 
         $reservedVehicle = $this->createVehicle('D 1001 KN');
-        $sameSectionVehicle = $this->createVehicle('D 1002 KN');
-        $rejectedVehicle = $this->createVehicle('D 1003 KN');
+        $pendingVehicle = $this->createVehicle('D 1002 KN');
+        $sameSectionVehicle = $this->createVehicle('D 1003 KN');
+        $rejectedVehicle = $this->createVehicle('D 1004 KN');
         $reservedDriver = $this->createDriver('Pengemudi Terpesan');
+        $pendingDriver = $this->createDriver('Pengemudi Menunggu');
         $sameSectionDriver = $this->createDriver('Pengemudi Seksi Sama');
         $rejectedDriver = $this->createDriver('Pengemudi Bebas');
 
         $this->createLoan($section, $sameSectionVehicle, $sameSectionDriver);
-        $this->createLoan($otherSection, $reservedVehicle, $reservedDriver);
+        $this->createLoan($otherSection, $reservedVehicle, $reservedDriver, 'disetujui');
+        $this->createLoan($otherSection, $pendingVehicle, $pendingDriver);
         $this->createLoan($otherSection, $rejectedVehicle, $rejectedDriver, 'ditolak');
 
         $response = $this->actingAs($requester)->get(route('pegawai.peminjaman.create'));
 
         $response->assertOk()
             ->assertSee($sameSectionVehicle->plat)
+            ->assertSee($pendingVehicle->plat)
             ->assertSee($rejectedVehicle->plat)
             ->assertDontSee($reservedVehicle->plat)
             ->assertSee($sameSectionDriver->nama)
+            ->assertSee($pendingDriver->nama)
             ->assertSee($rejectedDriver->nama)
             ->assertDontSee($reservedDriver->nama);
     }
@@ -115,7 +120,7 @@ class PeminjamanKetersediaanTest extends TestCase
         $reservedVehicle = $this->createVehicle('D 1001 KN');
         $reservedDriver = $this->createDriver('Pengemudi Terpesan');
         $availableDriver = $this->createDriver('Pengemudi Tersedia');
-        $this->createLoan($owner, $reservedVehicle, $reservedDriver);
+        $this->createLoan($owner, $reservedVehicle, $reservedDriver, 'disetujui');
 
         $response = $this->actingAs($requester)->post(route('pegawai.peminjaman.store'), $this->validLoanDetails(
             $reservedVehicle->id,
@@ -127,6 +132,30 @@ class PeminjamanKetersediaanTest extends TestCase
         $this->assertDatabaseCount('peminjaman', 1);
     }
 
+    public function test_section_can_submit_a_vehicle_with_another_sections_pending_request(): void
+    {
+        $owner = $this->createSection('Seksi Operasional', 'operasional');
+        $requester = $this->createSection('Seksi Pelayanan', 'pelayanan');
+        $pendingVehicle = $this->createVehicle('D 1001 KN');
+        $requestedDriver = $this->createDriver('Pengemudi Menunggu');
+        $availableDriver = $this->createDriver('Pengemudi Tersedia');
+        $this->createLoan($owner, $pendingVehicle, $requestedDriver);
+
+        $response = $this->actingAs($requester)->post(route('pegawai.peminjaman.store'), $this->validLoanDetails(
+            $pendingVehicle->id,
+            $availableDriver->id,
+        ));
+
+        $response->assertRedirect(route('pegawai.peminjaman.index'))
+            ->assertSessionHas('ok', 'Pengajuan terkirim, menunggu persetujuan.');
+        $this->assertDatabaseCount('peminjaman', 2);
+        $this->assertDatabaseHas('peminjaman', [
+            'pengguna_id' => $requester->id,
+            'kendaraan_id' => $pendingVehicle->id,
+            'status' => 'menunggu',
+        ]);
+    }
+
     public function test_section_cannot_submit_a_driver_reserved_by_another_section(): void
     {
         $owner = $this->createSection('Seksi Operasional', 'operasional');
@@ -134,7 +163,7 @@ class PeminjamanKetersediaanTest extends TestCase
         $reservedVehicle = $this->createVehicle('D 1001 KN');
         $anotherVehicle = $this->createVehicle('D 1002 KN');
         $reservedDriver = $this->createDriver('Pengemudi Terpesan');
-        $this->createLoan($owner, $reservedVehicle, $reservedDriver);
+        $this->createLoan($owner, $reservedVehicle, $reservedDriver, 'disetujui');
 
         $response = $this->actingAs($requester)->post(route('pegawai.peminjaman.store'), $this->validLoanDetails(
             $anotherVehicle->id,
@@ -144,6 +173,77 @@ class PeminjamanKetersediaanTest extends TestCase
         $response->assertRedirect(route('pegawai.peminjaman.create'))
             ->assertSessionHas('err', 'Pengemudi ini sudah diajukan oleh seksi lain. Silakan pilih pengemudi lain.');
         $this->assertDatabaseCount('peminjaman', 1);
+    }
+
+    public function test_section_can_submit_a_driver_with_another_sections_pending_request(): void
+    {
+        $owner = $this->createSection('Seksi Operasional', 'operasional');
+        $requester = $this->createSection('Seksi Pelayanan', 'pelayanan');
+        $requestedVehicle = $this->createVehicle('D 1001 KN');
+        $availableVehicle = $this->createVehicle('D 1002 KN');
+        $pendingDriver = $this->createDriver('Pengemudi Menunggu');
+        $availableDriver = $this->createDriver('Pengemudi Tersedia');
+        $this->createLoan($owner, $requestedVehicle, $pendingDriver);
+
+        $response = $this->actingAs($requester)->post(route('pegawai.peminjaman.store'), $this->validLoanDetails(
+            $availableVehicle->id,
+            $pendingDriver->id,
+        ));
+
+        $response->assertRedirect(route('pegawai.peminjaman.index'))
+            ->assertSessionHas('ok', 'Pengajuan terkirim, menunggu persetujuan.');
+        $this->assertDatabaseCount('peminjaman', 2);
+        $this->assertDatabaseHas('peminjaman', [
+            'pengguna_id' => $requester->id,
+            'pengemudi_id' => $pendingDriver->id,
+            'status' => 'menunggu',
+        ]);
+    }
+
+    public function test_requester_can_open_new_loan_form_with_two_active_loans(): void
+    {
+        $requester = $this->createSection('Seksi Operasional', 'operasional');
+        $firstVehicle = $this->createVehicle('D 1001 KN');
+        $secondVehicle = $this->createVehicle('D 1002 KN');
+        $availableVehicle = $this->createVehicle('D 1003 KN');
+        $firstDriver = $this->createDriver('Pengemudi Pertama');
+        $secondDriver = $this->createDriver('Pengemudi Kedua');
+        $this->createLoan($requester, $firstVehicle, $firstDriver, 'disetujui');
+        $this->createLoan($requester, $secondVehicle, $secondDriver);
+
+        $response = $this->actingAs($requester)->get(route('pegawai.peminjaman.create'));
+
+        $response->assertOk()
+            ->assertSee($availableVehicle->plat)
+            ->assertSee('Kirim Pengajuan')
+            ->assertDontSee('maksimal');
+    }
+
+    public function test_requester_can_submit_another_loan_with_two_active_loans(): void
+    {
+        $requester = $this->createSection('Seksi Operasional', 'operasional');
+        $firstVehicle = $this->createVehicle('D 1001 KN');
+        $secondVehicle = $this->createVehicle('D 1002 KN');
+        $availableVehicle = $this->createVehicle('D 1003 KN');
+        $firstDriver = $this->createDriver('Pengemudi Pertama');
+        $secondDriver = $this->createDriver('Pengemudi Kedua');
+        $availableDriver = $this->createDriver('Pengemudi Ketiga');
+        $this->createLoan($requester, $firstVehicle, $firstDriver, 'disetujui');
+        $this->createLoan($requester, $secondVehicle, $secondDriver);
+
+        $response = $this->actingAs($requester)->post(route('pegawai.peminjaman.store'), $this->validLoanDetails(
+            $availableVehicle->id,
+            $availableDriver->id,
+        ));
+
+        $response->assertRedirect(route('pegawai.peminjaman.index'))
+            ->assertSessionHas('ok', 'Pengajuan terkirim, menunggu persetujuan.');
+        $this->assertDatabaseCount('peminjaman', 3);
+        $this->assertDatabaseHas('peminjaman', [
+            'pengguna_id' => $requester->id,
+            'kendaraan_id' => $availableVehicle->id,
+            'status' => 'menunggu',
+        ]);
     }
 
     private function createSection(string $namaSeksi, string $username): User

@@ -28,6 +28,11 @@
         .f { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
         label { font-size: 13px; font-weight: 500; }
         input { width: 100%; min-height: 44px; border: 1px solid var(--bd); border-radius: 10px; padding: 10px 12px; font: inherit; color: var(--tx); background: #fff; }
+        .password-field { position: relative; }
+        .password-field input { padding-right: 46px; }
+        .password-toggle { position: absolute; top: 50%; right: 12px; display: flex; padding: 4px; border: 0; background: transparent; color: var(--mu); cursor: pointer; transform: translateY(-50%); }
+        .password-toggle svg { width: 20px; height: 20px; }
+        .password-toggle [hidden] { display: none; }
         input:focus-visible, button:focus-visible { outline: 3px solid #6FA8E8; outline-offset: 2px; }
         .err { background: var(--rd); color: var(--rdt); padding: 10px 12px; border-radius: 8px; font-size: 13px; margin: 8px 0; }
         .btn { width: 100%; min-height: 44px; background: var(--pr); color: #fff; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; margin-top: 4px; }
@@ -76,7 +81,16 @@
                     </div>
                     <div class="f">
                         <label for="password">Kata sandi</label>
-                        <input id="password" type="password" name="password" autocomplete="current-password" required>
+                        <div class="password-field">
+                            <input id="password" type="password" name="password" autocomplete="current-password" required>
+                            <button class="password-toggle" type="button" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                <svg id="password-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path id="password-eye-slash" d="m3 3 18 18" hidden></path>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <button class="btn" type="submit">Masuk</button>
@@ -86,5 +100,19 @@
             </div>
         </section>
     </div>
+    <script>
+        const passwordInput = document.getElementById('password');
+        const passwordToggle = document.querySelector('.password-toggle');
+        const passwordEyeSlash = document.getElementById('password-eye-slash');
+
+        passwordToggle.addEventListener('click', () => {
+            const isPasswordVisible = passwordInput.type === 'password';
+
+            passwordInput.type = isPasswordVisible ? 'text' : 'password';
+            passwordToggle.setAttribute('aria-label', isPasswordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+            passwordToggle.setAttribute('aria-pressed', String(isPasswordVisible));
+            passwordEyeSlash.toggleAttribute('hidden', !isPasswordVisible);
+        });
+    </script>
 </body>
 </html>

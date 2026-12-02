@@ -10,16 +10,10 @@ class Peminjaman extends Model
 {
     protected $table = 'peminjaman';
 
-    
     public $timestamps = false;
 
-    
-    public const MAKS_AKTIF = 2;
-
-    
     public const STATUS_AKTIF = ['menunggu', 'disetujui', 'verifikasi', 'kembali_ditolak'];
 
-    
     public const STATUS_DIPINJAM = ['disetujui', 'verifikasi', 'kembali_ditolak'];
 
     protected $fillable = [
@@ -31,10 +25,10 @@ class Peminjaman extends Model
     protected function casts(): array
     {
         return [
-            'menginap'        => 'boolean',
-            'mulai'           => 'datetime',
-            'selesai'         => 'datetime',
-            'diajukan_pada'   => 'datetime',
+            'menginap' => 'boolean',
+            'mulai' => 'datetime',
+            'selesai' => 'datetime',
+            'diajukan_pada' => 'datetime',
             'diputuskan_pada' => 'datetime',
         ];
     }
@@ -59,8 +53,6 @@ class Peminjaman extends Model
         return $this->hasOne(Pengembalian::class, 'peminjaman_id');
     }
 
-    
-
     public static function jumlahAktif(int $penggunaId): int
     {
         return static::where('pengguna_id', $penggunaId)->whereIn('status', self::STATUS_AKTIF)->count();
@@ -76,19 +68,14 @@ class Peminjaman extends Model
         return static::where('pengguna_id', $penggunaId)->where('status', 'kembali_ditolak')->exists();
     }
 
-    
     public static function penghalang(int $penggunaId): ?self
     {
-        $aktif = static::where('pengguna_id', $penggunaId)
-            ->whereIn('status', self::STATUS_AKTIF)
+        return static::where('pengguna_id', $penggunaId)
+            ->where('status', 'kembali_ditolak')
             ->orderBy('id')
-            ->get();
-
-        return $aktif->firstWhere('status', 'kembali_ditolak')
-            ?? ($aktif->count() >= self::MAKS_AKTIF ? $aktif->first() : null);
+            ->first();
     }
 
-    
     public static function alasanBlokir(int $penggunaId): ?string
     {
         $p = static::penghalang($penggunaId);
@@ -97,38 +84,32 @@ class Peminjaman extends Model
             return null;
         }
 
-        return $p->status === 'kembali_ditolak'
-            ? 'Laporan pengembalian Anda ditolak. Perbaiki dan ajukan kembali laporannya sebelum meminjam lagi.'
-            : 'Anda sudah meminjam maksimal '.self::MAKS_AKTIF.' kendaraan. Pengajuan baru dibuka setelah salah satu pengembalian diterima.';
+        return 'Laporan pengembalian Anda ditolak. Perbaiki dan ajukan kembali laporannya sebelum meminjam lagi.';
     }
 
-    
     public function getStatusPengajuanAttribute(): string
     {
         return in_array($this->status, ['menunggu', 'ditolak'], true) ? $this->status : 'disetujui';
     }
 
-    
     public function getStatusPengembalianAttribute(): string
     {
         return match ($this->status) {
-            'disetujui'       => 'belum',
+            'disetujui' => 'belum',
             'kembali_ditolak' => 'ditolak',
-            default           => $this->status,
+            default => $this->status,
         };
     }
-
-    
 
     public function getLabelStatusAttribute(): string
     {
         return [
-            'menunggu'        => 'Menunggu',
-            'disetujui'       => 'Disetujui',
-            'ditolak'         => 'Ditolak',
-            'verifikasi'      => 'Pengembalian diverifikasi',
+            'menunggu' => 'Menunggu',
+            'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+            'verifikasi' => 'Pengembalian diverifikasi',
             'kembali_ditolak' => 'Pengembalian ditolak',
-            'selesai'         => 'Selesai',
+            'selesai' => 'Selesai',
         ][$this->status] ?? $this->status;
     }
 
