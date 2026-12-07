@@ -2,7 +2,7 @@
 @section('judul', 'Data Kendaraan')
 
 @php
-    $opsiStatus = ['' => 'Semua status', 'Tersedia' => 'Tersedia', 'Tidak tersedia' => 'Tidak tersedia', 'Sedang dipakai' => 'Dipakai', 'Sedang diservis' => 'Sedang diservis', 'Rusak' => 'Rusak'];
+    $opsiStatus = ['' => 'Semua status', 'Tersedia' => 'Tersedia', 'Sedang dipakai' => 'Dipakai', 'Sedang diservis' => 'Sedang diservis', 'Rusak' => 'Rusak'];
 @endphp
 
 @section('isi')
@@ -12,7 +12,7 @@
         'aksi'  => '<a class="btn" href="'.route('admin.kendaraan.create').'">+ Tambah Kendaraan</a>',
     ])
 
-    <form method="GET" class="card no-print" style="display:flex; gap:10px; align-items:end; flex-wrap:wrap">
+    <form method="GET" class="card no-print" data-live-search style="display:flex; gap:10px; align-items:end; flex-wrap:wrap">
         <div style="flex:1; min-width:220px">
             <label for="q" style="margin-top:0">Cari plat, merek, atau jenis</label>
             <input id="q" name="q" value="{{ $q }}" placeholder="Contoh: D 1001 atau Innova">
@@ -25,11 +25,10 @@
                 @endforeach
             </select>
         </div>
-        <button class="btn" type="submit">Terapkan</button>
         @if ($q !== '' || $status !== '') <a class="btn s" href="{{ route('admin.kendaraan.index') }}">Reset</a> @endif
     </form>
 
-    <div class="card">
+    <div class="card" data-live-search-results>
         <div class="tw">
             <table>
                 <tr>
@@ -60,7 +59,7 @@
                         <td style="white-space:nowrap">
                             <a class="btn s" href="{{ route('admin.kendaraan.edit', $k) }}">Ubah</a>
                             <form method="POST" action="{{ route('admin.kendaraan.destroy', $k) }}" style="display:inline"
-                                  onsubmit="return confirm('Hapus kendaraan {{ $k->plat }}?')">
+                                  onsubmit="return confirm('Hapus kendaraan {{ $k->plat }} beserta seluruh riwayat peminjaman, servis, pajak, dan BBM?')">
                                 @csrf @method('DELETE')
                                 <button class="btn d" type="submit">Hapus</button>
                             </form>

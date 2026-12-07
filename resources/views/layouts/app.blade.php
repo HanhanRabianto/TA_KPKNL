@@ -321,6 +321,85 @@
         });
     }
 
+    function aktifkanLiveSearch() {
+        document.querySelectorAll('form[data-live-search]').forEach(function (form) {
+            const input = form.querySelector('input[name="q"]');
+            const status = document.createElement('p');
+            status.className = 'flash err';
+            status.setAttribute('role', 'alert');
+            status.hidden = true;
+            form.insertAdjacentElement('afterend', status);
+
+            let timeout;
+            let request;
+
+            async function perbaruiHasil() {
+                const url = new URL(form.action);
+                url.search = new URLSearchParams(new FormData(form)).toString();
+                if (request) request.abort();
+
+                const controller = new AbortController();
+                request = controller;
+                form.setAttribute('aria-busy', 'true');
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: controller.signal,
+                    });
+                    if (!response.ok) {
+                        throw new Error('Pencarian gagal dimuat: ' + response.status);
+                    }
+
+                    const halaman = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    const hasilSaatIni = document.querySelector('[data-live-search-results]');
+                    const hasilBaru = halaman.querySelector('[data-live-search-results]');
+                    if (!hasilSaatIni || !hasilBaru) {
+                        throw new Error('Kontainer hasil pencarian tidak ditemukan.');
+                    }
+
+                    hasilSaatIni.replaceWith(hasilBaru);
+                    history.replaceState(null, '', url);
+                    status.hidden = true;
+                    status.textContent = '';
+                    beriLabelTabel();
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        console.error('Live search gagal:', error);
+                        status.textContent = 'Pencarian gagal dimuat. Silakan coba lagi.';
+                        status.hidden = false;
+                    }
+                } finally {
+                    if (request === controller) {
+                        request = null;
+                        form.removeAttribute('aria-busy');
+                    }
+                }
+            }
+
+            if (input) {
+                input.addEventListener('input', function () {
+                    window.clearTimeout(timeout);
+                    if (request) request.abort();
+                    timeout = window.setTimeout(perbaruiHasil, 300);
+                });
+            }
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                window.clearTimeout(timeout);
+                perbaruiHasil();
+            });
+
+            form.querySelectorAll('select').forEach(function (select) {
+                select.addEventListener('change', function () {
+                    window.clearTimeout(timeout);
+                    perbaruiHasil();
+                });
+            });
+        });
+    }
+
     function bukaMenu(open) {
         document.querySelectorAll('.app').forEach(function (app) {
             app.classList.toggle('mobile-open', open);
@@ -341,7 +420,10 @@
         });
     }
 
-    document.addEventListener('DOMContentLoaded', beriLabelTabel);
+    document.addEventListener('DOMContentLoaded', function () {
+        beriLabelTabel();
+        aktifkanLiveSearch();
+    });
     window.addEventListener('load', beriLabelTabel);
 </script>
 </body>

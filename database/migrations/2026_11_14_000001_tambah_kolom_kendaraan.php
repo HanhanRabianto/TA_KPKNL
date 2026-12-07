@@ -15,7 +15,6 @@ return new class extends Migration
             $table->unsignedSmallInteger('tahun')->nullable()->after('kapasitas');
         });
 
-        // tambah status Rusak
         DB::statement("ALTER TABLE kendaraan MODIFY status ENUM('Tersedia','Sedang dipakai','Sedang diservis','Rusak') NOT NULL DEFAULT 'Tersedia'");
     }
 

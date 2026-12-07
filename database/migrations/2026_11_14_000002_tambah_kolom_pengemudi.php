@@ -15,7 +15,6 @@ return new class extends Migration
             $table->date('sim_berlaku')->nullable()->after('jenis_sim');
         });
 
-        // tambah status Cuti
         DB::statement("ALTER TABLE pengemudi MODIFY status ENUM('Tersedia','Bertugas','Cuti') NOT NULL DEFAULT 'Tersedia'");
     }
 

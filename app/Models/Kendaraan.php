@@ -10,7 +10,7 @@ class Kendaraan extends Model
 
     public const TIPE = ['Minibus', 'Sedan', 'SUV', 'Sepeda motor'];
 
-    public const STATUS_MANUAL = ['Tersedia', 'Tidak tersedia', 'Rusak'];
+    public const STATUS_MANUAL = ['Tersedia', 'Rusak'];
 
     protected $fillable = [
         'plat', 'jenis', 'tipe', 'kapasitas', 'tahun', 'odometer', 'status', 'stnk_berlaku', 'bpkb_berlaku',
@@ -36,7 +36,7 @@ class Kendaraan extends Model
 
     public function getKelasStatusAttribute(): string
     {
-        return ['Tersedia' => 'ok', 'Tidak tersedia' => 'wr', 'Sedang dipakai' => 'in', 'Rusak' => 'er'][$this->status] ?? 'wr';
+        return ['Tersedia' => 'ok', 'Sedang dipakai' => 'in', 'Rusak' => 'er'][$this->status] ?? 'wr';
     }
 
     public static function jumlahJatuhTempo(string $kolom, int $hari = 30): int

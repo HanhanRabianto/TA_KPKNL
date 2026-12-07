@@ -18,7 +18,7 @@
         <h3 style="margin-top:0">Pengajuan Saya</h3>
         <div class="tw">
             <table>
-                <tr><th>Tanggal</th><th>Tujuan</th><th>Kendaraan</th><th>Status</th></tr>
+                <tr><th>Tanggal</th><th>Tujuan</th><th>Kendaraan</th><th>Status</th><th class="no-print">Aksi</th></tr>
                 @forelse ($terbaru as $l)
                     @php
                         $st = $l->status_pengajuan;
@@ -30,9 +30,18 @@
                         <td>{{ $l->tujuan }}</td>
                         <td>{{ $l->kendaraan?->nama ?? '-' }}</td>
                         <td><span class="b {{ $kls }}">{{ $teks }}</span></td>
+                        <td class="no-print" style="white-space:nowrap">
+                            @if ($l->status === 'disetujui')
+                                <a class="btn" href="{{ route('pegawai.pengembalian.create', $l) }}">Isi Laporan Pemakaian</a>
+                            @elseif ($l->status === 'kembali_ditolak')
+                                <a class="btn d" href="{{ route('pegawai.pengembalian.create', $l) }}">Perbaiki Laporan</a>
+                            @elseif ($l->status === 'ditolak')
+                                <a class="btn" href="{{ route('pegawai.peminjaman.create', ['ulang' => $l->id]) }}">Ajukan Ulang</a>
+                            @endif
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="note" style="text-align:center; padding:24px">Belum ada pengajuan.</td></tr>
+                    <tr><td colspan="5" class="note" style="text-align:center; padding:24px">Belum ada pengajuan.</td></tr>
                 @endforelse
             </table>
         </div>
@@ -42,8 +51,8 @@
         <h3 style="margin-top:0">Informasi</h3>
         <p class="note" style="font-size:13px; margin:0">
             Pilih kendaraan dan pengemudi sendiri saat mengajukan, lalu Bagian Umum akan memverifikasi. Setelah disetujui,
-            surat tugas tersedia di <strong>Riwayat Saya</strong>. Setelah perjalanan selesai, isi laporan pemakaian di halaman yang sama
-            supaya pengembalian dapat diverifikasi.
+            surat tugas tersedia di <strong>Riwayat Saya</strong>. Setelah perjalanan selesai, isi laporan pemakaian melalui tombol
+            pada tabel <strong>Pengajuan Saya</strong> di Beranda agar pengembalian dapat diverifikasi.
         </p>
     </div>
 @endsection

@@ -96,6 +96,12 @@ class PeminjamanController extends Controller
         ]);
 
         $data['mulai'] = Carbon::parse($data['tanggal_mulai'].' '.$data['jam_mulai']);
+        if ($data['mulai']->lt(now()->startOfMinute())) {
+            return back()->withInput()->withErrors([
+                'jam_mulai' => 'Waktu mulai peminjaman tidak boleh sebelum waktu saat ini.',
+            ]);
+        }
+
         unset($data['tanggal_mulai'], $data['jam_mulai']);
         $data['pengemudi_id'] = $data['pengemudi_id'] ?? null;
         $data['menginap'] = (bool) $data['menginap'];

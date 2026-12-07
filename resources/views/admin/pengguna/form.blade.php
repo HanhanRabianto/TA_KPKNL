@@ -3,6 +3,15 @@
 @section('judul', $ubah ? 'Ubah Pengguna' : 'Tambah Pengguna')
 
 @section('isi')
+    <style>
+        .password-field { position:relative; }
+        .password-field input { padding-right:44px; }
+        .password-toggle { position:absolute; top:50%; right:12px; display:flex; align-items:center; justify-content:center; padding:4px; border:0; background:transparent; color:var(--mu); cursor:pointer; transform:translateY(-50%); }
+        .password-toggle svg { width:20px; height:20px; }
+        .password-toggle [hidden] { display:none; }
+        .password-toggle:focus-visible { outline:3px solid #6FA8E8; outline-offset:2px; border-radius:4px; }
+    </style>
+
     @include('partials.judul', ['judul' => $ubah ? 'Ubah Pengguna' : 'Tambah Pengguna', 'sub' => 'Akun admin atau seksi'])
 
     <div class="card" style="max-width:720px">
@@ -54,7 +63,16 @@
 
             @unless ($ubah)
                 <label for="password">Kata sandi sementara</label>
-                <input id="password" type="password" name="password" autocomplete="new-password" required>
+                <div class="password-field">
+                    <input id="password" type="password" name="password" autocomplete="new-password" required>
+                    <button class="password-toggle" type="button" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path class="password-eye-slash" d="m3 3 18 18" hidden></path>
+                        </svg>
+                    </button>
+                </div>
                 @error('password') <div class="ferr">{{ $message }}</div> @enderror
                 <p class="note">Pengguna dapat menggantinya sendiri di halaman Profil.</p>
             @endunless
@@ -79,4 +97,21 @@
             </form>
         @endif
     </div>
+
+    @unless ($ubah)
+        <script>
+            const passwordInput = document.getElementById('password');
+            const passwordToggle = document.querySelector('.password-toggle');
+            const passwordEyeSlash = document.querySelector('.password-eye-slash');
+
+            passwordToggle.addEventListener('click', () => {
+                const isPasswordVisible = passwordInput.type === 'password';
+
+                passwordInput.type = isPasswordVisible ? 'text' : 'password';
+                passwordToggle.setAttribute('aria-label', isPasswordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+                passwordToggle.setAttribute('aria-pressed', String(isPasswordVisible));
+                passwordEyeSlash.toggleAttribute('hidden', !isPasswordVisible);
+            });
+        </script>
+    @endunless
 @endsection

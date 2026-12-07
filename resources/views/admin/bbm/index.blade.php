@@ -53,16 +53,23 @@
                 @forelse ($daftar as $b)
                     <tr>
                         <td>{{ $b->tgl_pemberian->format('d/m/Y') }}</td>
-                        <td>{{ $b->tgl_pengembalian->format('d/m/Y') }}</td>
+                        <td>{{ $b->tgl_pengembalian?->format('d/m/Y') ?? 'Belum dikembalikan' }}</td>
                         <td>{{ $b->petugas }}</td>
                         <td>{{ $b->jumlah_kupon }}</td>
                         <td>
-                            <a class="no-print" href="{{ route('admin.bbm.struk', $b) }}" target="_blank">Lihat struk</a>
-                            <span class="print-only">Terlampir</span>
+                            @if ($b->foto_struk)
+                                <a class="no-print" href="{{ route('admin.bbm.struk', $b) }}" target="_blank">Lihat struk</a>
+                                <span class="print-only">Terlampir</span>
+                            @else
+                                <span class="note">Belum ada</span>
+                            @endif
                         </td>
                         <td>{{ $b->kendaraan->plat }}<br><span class="note">{{ $b->kendaraan->jenis }}</span></td>
-                        <td>Rp {{ number_format($b->total, 0, ',', '.') }}</td>
+                        <td>{{ $b->total === null ? '-' : 'Rp '.number_format($b->total, 0, ',', '.') }}</td>
                         <td class="no-print">
+                            @if ($b->tgl_pengembalian === null)
+                                <a class="btn" href="{{ route('admin.bbm.pengembalian', $b) }}">Isi Pengembalian</a>
+                            @endif
                             <form method="POST" action="{{ route('admin.bbm.destroy', $b) }}" onsubmit="return confirm('Hapus catatan BBM ini?')">
                                 @csrf @method('DELETE')
                                 <button class="btn d" type="submit">Hapus</button>

@@ -113,5 +113,19 @@
                 </div>
             </form>
         </div>
+
+        <script>
+            const tanggalMulai = document.getElementById('tanggal_mulai');
+            const jamMulai = document.getElementById('jam_mulai');
+            const tanggalHariIni = @json(now()->format('Y-m-d'));
+            const jamSekarang = @json(now()->format('H:i'));
+
+            function perbaruiBatasJamMulai() {
+                jamMulai.min = tanggalMulai.value === tanggalHariIni ? jamSekarang : '';
+            }
+
+            tanggalMulai.addEventListener('change', perbaruiBatasJamMulai);
+            perbaruiBatasJamMulai();
+        </script>
     @endif
 @endsection

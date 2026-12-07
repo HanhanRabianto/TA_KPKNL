@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kendaraan;
+use App\Models\Peminjaman;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -77,19 +78,10 @@ class KendaraanController extends Controller
 
     public function destroy(Kendaraan $kendaraan): RedirectResponse
     {
-        if ($kendaraan->status === 'Sedang dipakai') {
-            return back()->with('err', 'Kendaraan sedang dipakai dalam peminjaman yang belum selesai.');
-        }
-
-        if ($kendaraan->status === 'Sedang diservis') {
-            return back()->with('err', 'Kendaraan sedang diservis. Tandai servis selesai terlebih dahulu.');
-        }
-
-        if (DB::table('peminjaman')->where('kendaraan_id', $kendaraan->id)->exists()) {
-            return back()->with('err', 'Kendaraan ini punya riwayat peminjaman sehingga tidak dapat dihapus.');
-        }
-
-        $kendaraan->delete();
+        DB::transaction(function () use ($kendaraan) {
+            Peminjaman::where('kendaraan_id', $kendaraan->id)->delete();
+            $kendaraan->delete();
+        });
 
         return redirect()->route('admin.kendaraan.index')->with('ok', 'Kendaraan dihapus.');
     }

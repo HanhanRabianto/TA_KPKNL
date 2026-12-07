@@ -246,6 +246,45 @@ class PeminjamanKetersediaanTest extends TestCase
         ]);
     }
 
+    public function test_requester_cannot_submit_a_loan_with_a_start_time_in_the_past_today(): void
+    {
+        $this->travelTo('2026-12-10 12:00:00');
+        $requester = $this->createSection('Seksi Operasional', 'operasional');
+        $vehicle = $this->createVehicle('D 1001 KN');
+        $driver = $this->createDriver('Pengemudi Tersedia');
+        $details = $this->validLoanDetails($vehicle->id, $driver->id);
+        $details['tanggal_mulai'] = '2026-12-10';
+        $details['jam_mulai'] = '11:59';
+
+        $response = $this->actingAs($requester)->post(route('pegawai.peminjaman.store'), $details);
+
+        $response->assertRedirect()
+            ->assertSessionHasErrors([
+                'jam_mulai' => 'Waktu mulai peminjaman tidak boleh sebelum waktu saat ini.',
+            ]);
+        $this->assertDatabaseCount('peminjaman', 0);
+    }
+
+    public function test_requester_can_submit_a_loan_starting_at_the_current_time(): void
+    {
+        $this->travelTo('2026-12-10 12:00:00');
+        $requester = $this->createSection('Seksi Operasional', 'operasional');
+        $vehicle = $this->createVehicle('D 1001 KN');
+        $driver = $this->createDriver('Pengemudi Tersedia');
+        $details = $this->validLoanDetails($vehicle->id, $driver->id);
+        $details['tanggal_mulai'] = '2026-12-10';
+        $details['jam_mulai'] = '12:00';
+
+        $response = $this->actingAs($requester)->post(route('pegawai.peminjaman.store'), $details);
+
+        $response->assertRedirect(route('pegawai.peminjaman.index'))
+            ->assertSessionHas('ok', 'Pengajuan terkirim, menunggu persetujuan.');
+        $this->assertDatabaseHas('peminjaman', [
+            'pengguna_id' => $requester->id,
+            'mulai' => '2026-12-10 12:00:00',
+        ]);
+    }
+
     private function createSection(string $namaSeksi, string $username): User
     {
         return User::create([

@@ -8,7 +8,7 @@
         'aksi'  => '<a class="btn" href="'.route('admin.pengemudi.create').'">+ Tambah Pengemudi</a>',
     ])
 
-    <form method="GET" class="card no-print" style="display:flex; gap:10px; align-items:end; flex-wrap:wrap">
+    <form method="GET" class="card no-print" data-live-search style="display:flex; gap:10px; align-items:end; flex-wrap:wrap">
         <div style="flex:1; min-width:220px">
             <label for="q" style="margin-top:0">Cari nama atau No. HP</label>
             <input id="q" name="q" value="{{ $q }}">
@@ -21,11 +21,10 @@
                 @endforeach
             </select>
         </div>
-        <button class="btn" type="submit">Terapkan</button>
         @if ($q !== '' || $status !== '') <a class="btn s" href="{{ route('admin.pengemudi.index') }}">Reset</a> @endif
     </form>
 
-    <div class="card">
+    <div class="card" data-live-search-results>
         <div class="tw">
             <table>
                 <tr><th>Nama</th><th>No. HP</th><th>Jenis SIM</th><th>Masa berlaku SIM</th><th>Perjalanan bulan ini</th><th>Status</th><th>Aksi</th></tr>

@@ -38,7 +38,6 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'totalKendaraan' => (int) $status->sum(),
             'tersedia' => (int) ($status['Tersedia'] ?? 0),
-            'tidakTersedia' => (int) ($status['Tidak tersedia'] ?? 0),
             'dipakai' => (int) ($status['Sedang dipakai'] ?? 0),
             'diservis' => (int) ($status['Sedang diservis'] ?? 0),
             'stnkTempo' => Kendaraan::jumlahJatuhTempo('stnk_berlaku'),

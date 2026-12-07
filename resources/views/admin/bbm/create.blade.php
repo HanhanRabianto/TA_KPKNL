@@ -2,9 +2,10 @@
 @section('judul', 'Catat BBM')
 
 @section('isi')
-    <h2>Catat BBM</h2>
+    <h2>Catat Pemberian Kupon BBM</h2>
 
     <div class="card" style="max-width:720px">
+        <p class="note">Isi tanggal pemberian, petugas, mobil, dan jumlah kupon terlebih dahulu. Data pengembalian dilengkapi setelah kupon digunakan.</p>
         <form method="POST" action="{{ route('admin.bbm.store') }}" enctype="multipart/form-data">
             @csrf
 
@@ -14,14 +15,6 @@
                     <input id="tgl_pemberian" type="date" name="tgl_pemberian" value="{{ old('tgl_pemberian', now()->format('Y-m-d')) }}" required>
                     @error('tgl_pemberian') <div class="ferr">{{ $message }}</div> @enderror
                 </div>
-                <div>
-                    <label for="tgl_pengembalian">Tanggal pengembalian kupon</label>
-                    <input id="tgl_pengembalian" type="date" name="tgl_pengembalian" value="{{ old('tgl_pengembalian', now()->format('Y-m-d')) }}" required>
-                    @error('tgl_pengembalian') <div class="ferr">{{ $message }}</div> @enderror
-                </div>
-            </div>
-
-            <div class="row">
                 <div>
                     <label for="petugas">Petugas</label>
                     <input id="petugas" name="petugas" value="{{ old('petugas') }}" required>
@@ -45,19 +38,10 @@
                     <input id="jumlah_kupon" type="number" min="1" name="jumlah_kupon" value="{{ old('jumlah_kupon') }}" required>
                     @error('jumlah_kupon') <div class="ferr">{{ $message }}</div> @enderror
                 </div>
-                <div>
-                    <label for="total">Total (Rp) - diisi manual</label>
-                    <input id="total" type="number" min="0" name="total" value="{{ old('total') }}" required>
-                    @error('total') <div class="ferr">{{ $message }}</div> @enderror
-                </div>
             </div>
 
-            <label for="foto_struk">Foto struk SPBU (JPG atau PNG, maksimal 4 MB)</label>
-            <input id="foto_struk" type="file" name="foto_struk" accept="image/png,image/jpeg" required>
-            @error('foto_struk') <div class="ferr">{{ $message }}</div> @enderror
-
             <div style="margin-top:16px">
-                <button class="btn" type="submit">Simpan</button>
+                <button class="btn" type="submit">Simpan Pemberian Kupon</button>
                 <a class="btn s" href="{{ route('admin.bbm.index') }}">Batal</a>
             </div>
         </form>

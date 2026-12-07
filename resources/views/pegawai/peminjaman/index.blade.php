@@ -28,7 +28,7 @@
         </div>
         <div class="tw">
             <table>
-                <tr><th>Diajukan</th><th>Tujuan</th><th>Tanggal perjalanan</th><th>Kendaraan</th><th>Status pengajuan</th><th>Keterangan</th><th class="no-print">Aksi</th></tr>
+                <tr><th>Diajukan</th><th>Tujuan</th><th>Tanggal perjalanan</th><th>Kendaraan</th><th>Status pengajuan</th><th>Keterangan</th></tr>
                 @forelse ($pengajuan as $l)
                     @php $st = $l->status_pengajuan; @endphp
                     <tr>
@@ -44,21 +44,15 @@
                             @if ($st === 'ditolak')
                                 <span class="note" style="color:var(--er)">Alasan: {{ $l->alasan_tolak }}</span>
                             @elseif ($st === 'disetujui')
-                                <span class="note">Surat tugas: {{ $l->nomor_surat }}</span>
+                                <strong>Surat Tugas</strong><br>
+                                <span class="note">{{ $l->nomor_surat }}</span>
                             @else
                                 <span class="note">Menunggu persetujuan Bagian Umum</span>
                             @endif
                         </td>
-                        <td class="no-print" style="white-space:nowrap">
-                            @if ($st === 'disetujui')
-                                <a class="btn s" href="{{ route('surat-tugas.show', $l) }}" target="_blank">Lihat Surat Tugas</a>
-                            @elseif ($st === 'ditolak')
-                                <a class="btn" href="{{ route('pegawai.peminjaman.create', ['ulang' => $l->id]) }}">Ajukan Ulang</a>
-                            @endif
-                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="note" style="text-align:center; padding:24px">Tidak ada data pada filter ini.</td></tr>
+                    <tr><td colspan="6" class="note" style="text-align:center; padding:24px">Tidak ada data pada filter ini.</td></tr>
                 @endforelse
             </table>
         </div>
@@ -77,7 +71,7 @@
         </div>
         <div class="tw">
             <table>
-                <tr><th>Tanggal perjalanan</th><th>Tujuan</th><th>Kendaraan</th><th>Waktu kembali</th><th>Status pengembalian</th><th>Keterangan</th><th class="no-print">Aksi</th></tr>
+                <tr><th>Tanggal perjalanan</th><th>Tujuan</th><th>Kendaraan</th><th>Waktu kembali</th><th>Status pengembalian</th><th>Keterangan</th></tr>
                 @forelse ($pengembalian as $l)
                     @php $sk = $l->status_pengembalian; @endphp
                     <tr>
@@ -94,19 +88,12 @@
                             @elseif ($sk === 'verifikasi')
                                 <span class="note">Menunggu verifikasi Bagian Umum</span>
                             @else
-                                <span class="note">Isi laporan setelah kendaraan dikembalikan</span>
-                            @endif
-                        </td>
-                        <td class="no-print" style="white-space:nowrap">
-                            @if ($sk === 'belum')
-                                <a class="btn" href="{{ route('pegawai.pengembalian.create', $l) }}">Isi Laporan Pemakaian</a>
-                            @elseif ($sk === 'ditolak')
-                                <a class="btn d" href="{{ route('pegawai.pengembalian.create', $l) }}">Perbaiki Laporan</a>
+                                <span class="note">Belum ada laporan pengembalian</span>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="note" style="text-align:center; padding:24px">Tidak ada data pada filter ini.</td></tr>
+                    <tr><td colspan="6" class="note" style="text-align:center; padding:24px">Tidak ada data pada filter ini.</td></tr>
                 @endforelse
             </table>
         </div>
